@@ -115,6 +115,11 @@ builder.Services.AddHttpClient<IAiService, GeminiAiService>((serviceProvider, cl
         client.DefaultRequestHeaders.Add("x-goog-api-key", settings.ApiKey);
 });
 
+builder.Services.Configure<DocumentQaSettings>(
+    builder.Configuration.GetSection(DocumentQaSettings.SectionName));
+
+builder.Services.AddScoped<IDocumentQaService, DocumentQaService>();
+
 
 var app = builder.Build();
 

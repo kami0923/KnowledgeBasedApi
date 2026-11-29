@@ -1,10 +1,11 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using KnowledgeBaseAPI.Application.DTOs;
+using KnowledgeBaseAPI.Application.Exceptions;
 using KnowledgeBaseAPI.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
+
 namespace KnowledgeBaseAPI.Controllers;
 
 [ApiController]
@@ -13,29 +14,37 @@ namespace KnowledgeBaseAPI.Controllers;
 public class DocumentController : ControllerBase
 {
     private readonly IDocumentService _documentService;
+    private readonly IDocumentQaService _documentQaService;
 
-    public DocumentController(IDocumentService documentService)
+    public DocumentController(
+        IDocumentService documentService,
+        IDocumentQaService documentQaService)
     {
         _documentService = documentService;
+        _documentQaService = documentQaService;
     }
 
     private int GetCurrentUserId()
     {
-        var userIdClaim =
-            User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        // Depending on JWT handler settings, the user id claim arrives either as
+        // "sub" (its original name) or renamed to ClaimTypes.NameIdentifier.
+        var value = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                    ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (!int.TryParse(userIdClaim, out var userId))
-            throw new UnauthorizedAccessException("User ID claim is missing or invalid.");
+        if (!int.TryParse(value, out var userId))
+        {
+            var claimTypes = string.Join(", ", User.Claims.Select(c => c.Type));
+            throw new InvalidOperationException(
+                $"The token has no valid user id claim. Claim types present: {claimTypes}");
+        }
 
         return userId;
     }
+
     [HttpPost("upload")]
-    [RequestSizeLimit(10 * 1024 * 1024)]
     [Consumes("multipart/form-data")]
-    public async Task<ActionResult<DocumentResponseDto>> Upload(
-    IFormFile file,
-    [FromForm] string? title)
+    [RequestSizeLimit(10 * 1024 * 1024)] // 10 MB, matches DocumentService's limit
+    public async Task<ActionResult<DocumentResponseDto>> Upload(IFormFile file, [FromForm] string? title)
     {
         if (file == null || file.Length == 0)
             return BadRequest(new { message = "No file was provided." });
@@ -43,16 +52,8 @@ public class DocumentController : ControllerBase
         try
         {
             var userId = GetCurrentUserId();
-
             using var stream = file.OpenReadStream();
-
-            var result = await _documentService.UploadAsync(
-                stream,
-                file.FileName,
-                file.ContentType,
-                title,
-                userId);
-
+            var result = await _documentService.UploadAsync(stream, file.FileName, file.ContentType, title, userId);
             return Ok(result);
         }
         catch (InvalidOperationException ex)
@@ -92,5 +93,35 @@ public class DocumentController : ControllerBase
             return NotFound(new { message = "Document not found." });
 
         return NoContent();
+    }
+
+    [HttpPost("{id}/ask")]
+    public async Task<ActionResult<DocumentAnswerDto>> Ask(
+        int id,
+        AskDocumentRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+            var result = await _documentQaService.AskAsync(id, userId, request.Question, cancellationToken);
+
+            if (result == null)
+                return NotFound(new { message = "Document not found." });
+
+            return Ok(result);
+        }
+        catch (DocumentQuestionException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (AiServiceException ex)
+        {
+            var status = ex.StatusCode == 429
+                ? StatusCodes.Status429TooManyRequests
+                : StatusCodes.Status502BadGateway;
+
+            return StatusCode(status, new { message = ex.Message });
+        }
     }
 }
