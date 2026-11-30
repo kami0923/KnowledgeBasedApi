@@ -9,8 +9,9 @@ public class AppDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Document> Documents => Set<Document>();
+    public DbSet<DocumentChunk> DocumentChunks => Set<DocumentChunk>();
 
-    protected override  void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
@@ -27,10 +28,24 @@ public class AppDbContext : DbContext
         {
             entity.HasKey(d => d.Id);
             entity.HasOne(d => d.User)
-                  .WithMany(d => d.Documents)
+                  .WithMany(u => u.Documents)
                   .HasForeignKey(d => d.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
         });
-    }
 
+        modelBuilder.Entity<DocumentChunk>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Text).IsRequired();
+
+            // A document can't have two chunks with the same index,
+            // and this index also makes "all chunks of document X, in order" fast.
+            entity.HasIndex(c => new { c.DocumentId, c.ChunkIndex }).IsUnique();
+
+            entity.HasOne(c => c.Document)
+                  .WithMany()
+                  .HasForeignKey(c => c.DocumentId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+    }
 }

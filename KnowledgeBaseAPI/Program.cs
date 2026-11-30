@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using KnowledgeBaseAPI.Infrastructure.TextExtraction;
-
+using KnowledgeBaseAPI.Infrastructure.Chunking;
 
 
 
@@ -119,6 +119,13 @@ builder.Services.Configure<DocumentQaSettings>(
     builder.Configuration.GetSection(DocumentQaSettings.SectionName));
 
 builder.Services.AddScoped<IDocumentQaService, DocumentQaService>();
+
+
+
+builder.Services.Configure<ChunkingSettings>(
+    builder.Configuration.GetSection(ChunkingSettings.SectionName));
+
+builder.Services.AddSingleton<ITextChunker, RecursiveTextChunker>();
 
 
 var app = builder.Build();

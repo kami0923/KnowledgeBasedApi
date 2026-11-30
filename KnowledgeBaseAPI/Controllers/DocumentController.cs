@@ -95,6 +95,35 @@ public class DocumentController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id}/reindex")]
+    public async Task<ActionResult<DocumentResponseDto>> Reindex(int id)
+    {
+        var userId = GetCurrentUserId();
+        var result = await _documentService.ReindexAsync(id, userId);
+
+        if (result == null)
+            return NotFound(new { message = "Document not found." });
+
+        return Ok(result);
+    }
+
+    [HttpGet("{id}/chunks")]
+    public async Task<ActionResult<DocumentChunksResultDto>> GetChunks(
+        int id,
+        [FromQuery] string? contains,
+        [FromQuery] int skip = 0,
+        [FromQuery] int take = 20,
+        [FromQuery] bool fullText = false)
+    {
+        var userId = GetCurrentUserId();
+        var result = await _documentService.GetChunksAsync(id, userId, contains, skip, take, fullText);
+
+        if (result == null)
+            return NotFound(new { message = "Document not found." });
+
+        return Ok(result);
+    }
+
     [HttpPost("{id}/ask")]
     public async Task<ActionResult<DocumentAnswerDto>> Ask(
         int id,

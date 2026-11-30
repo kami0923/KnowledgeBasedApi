@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\KnowledgeBaseAPI.Application\KnowledgeBaseAPI.Application.csproj" />
+    <ProjectReference Include="..\KnowledgeBaseAPI.Infrastructure\KnowledgeBaseAPI.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
