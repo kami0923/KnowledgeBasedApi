@@ -22,6 +22,40 @@ namespace KnowledgeBaseAPI.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("KnowledgeBaseAPI.Domain.Entities.ChunkEmbedding", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Dimensions")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DocumentChunkId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("Vector")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentChunkId", "Model", "Dimensions")
+                        .IsUnique();
+
+                    b.ToTable("ChunkEmbeddings");
+                });
+
             modelBuilder.Entity("KnowledgeBaseAPI.Domain.Entities.Document", b =>
                 {
                     b.Property<int>("Id")
@@ -143,6 +177,17 @@ namespace KnowledgeBaseAPI.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("KnowledgeBaseAPI.Domain.Entities.ChunkEmbedding", b =>
+                {
+                    b.HasOne("KnowledgeBaseAPI.Domain.Entities.DocumentChunk", "Chunk")
+                        .WithMany()
+                        .HasForeignKey("DocumentChunkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Chunk");
                 });
 
             modelBuilder.Entity("KnowledgeBaseAPI.Domain.Entities.Document", b =>

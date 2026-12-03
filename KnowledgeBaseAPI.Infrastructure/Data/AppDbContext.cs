@@ -10,6 +10,7 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<DocumentChunk> DocumentChunks => Set<DocumentChunk>();
+    public DbSet<ChunkEmbedding> ChunkEmbeddings => Set<ChunkEmbedding>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,6 +46,24 @@ public class AppDbContext : DbContext
             entity.HasOne(c => c.Document)
                   .WithMany()
                   .HasForeignKey(c => c.DocumentId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChunkEmbedding>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Model).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.Vector).IsRequired(); // varbinary(max)
+
+            // One vector per chunk per model per size. This makes "embed this document"
+            // safe to repeat or resume: a chunk that already has its vector is skipped.
+            entity.HasIndex(e => new { e.DocumentChunkId, e.Model, e.Dimensions }).IsUnique();
+
+            // Deleting or re-chunking a document deletes its chunks, and the database
+            // then deletes their vectors too (cascade), so no stale vectors are left behind.
+            entity.HasOne(e => e.Chunk)
+                  .WithMany()
+                  .HasForeignKey(e => e.DocumentChunkId)
                   .OnDelete(DeleteBehavior.Cascade);
         });
     }

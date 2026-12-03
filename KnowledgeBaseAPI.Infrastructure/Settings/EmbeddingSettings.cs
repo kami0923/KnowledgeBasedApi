@@ -12,4 +12,10 @@ public class EmbeddingSettings
 
     /// <summary>How many chunks are sent in one batchEmbedContents call.</summary>
     public int BatchSize { get; set; } = 32;
+
+    /// <summary>How many times a temporary failure (429, 503, timeout) is retried.</summary>
+    public int MaxRetries { get; set; } = 3;
+
+    /// <summary>First wait before a retry. It doubles each time (2s, 4s, 8s) plus a little random jitter.</summary>
+    public int RetryBaseDelayMilliseconds { get; set; } = 2000;
 }

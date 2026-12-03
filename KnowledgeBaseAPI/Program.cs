@@ -130,6 +130,8 @@ builder.Services.AddHttpClient<IEmbeddingService, GeminiEmbeddingService>((servi
         client.DefaultRequestHeaders.Add("x-goog-api-key", settings.ApiKey);
 });
 
+builder.Services.AddScoped<IChunkEmbeddingService, ChunkEmbeddingService>();
+
 
 builder.Services.Configure<DocumentQaSettings>(
     builder.Configuration.GetSection(DocumentQaSettings.SectionName));
