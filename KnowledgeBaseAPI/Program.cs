@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using KnowledgeBaseAPI.Infrastructure.TextExtraction;
 using KnowledgeBaseAPI.Infrastructure.Chunking;
+using KnowledgeBaseAPI.Infrastructure.Embeddings;
 
 
 
@@ -114,6 +115,21 @@ builder.Services.AddHttpClient<IAiService, GeminiAiService>((serviceProvider, cl
     if (!string.IsNullOrWhiteSpace(settings.ApiKey))
         client.DefaultRequestHeaders.Add("x-goog-api-key", settings.ApiKey);
 });
+
+builder.Services.Configure<EmbeddingSettings>(
+    builder.Configuration.GetSection(EmbeddingSettings.SectionName));
+
+builder.Services.AddHttpClient<IEmbeddingService, GeminiEmbeddingService>((serviceProvider, client) =>
+{
+    var settings = serviceProvider.GetRequiredService<IOptions<GeminiSettings>>().Value;
+
+    client.BaseAddress = new Uri(settings.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(60);
+
+    if (!string.IsNullOrWhiteSpace(settings.ApiKey))
+        client.DefaultRequestHeaders.Add("x-goog-api-key", settings.ApiKey);
+});
+
 
 builder.Services.Configure<DocumentQaSettings>(
     builder.Configuration.GetSection(DocumentQaSettings.SectionName));
