@@ -11,7 +11,7 @@ using System.Text;
 using KnowledgeBaseAPI.Infrastructure.TextExtraction;
 using KnowledgeBaseAPI.Infrastructure.Chunking;
 using KnowledgeBaseAPI.Infrastructure.Embeddings;
-
+using KnowledgeBaseAPI.Infrastructure.Retrieval;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -131,6 +131,8 @@ builder.Services.AddHttpClient<IEmbeddingService, GeminiEmbeddingService>((servi
 });
 
 builder.Services.AddScoped<IChunkEmbeddingService, ChunkEmbeddingService>();
+
+builder.Services.AddScoped<IRetrievalService, RetrievalService>();
 
 
 builder.Services.Configure<DocumentQaSettings>(
