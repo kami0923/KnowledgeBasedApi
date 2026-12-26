@@ -1,17 +1,18 @@
-﻿using KnowledgeBaseAPI.Infrastructure.Settings;
-using Microsoft.Extensions.Options;
-using KnowledgeBaseAPI.Api;
+﻿using KnowledgeBaseAPI.Api;
 using KnowledgeBaseAPI.Application.Interfaces;
+using KnowledgeBaseAPI.Infrastructure.Chunking;
 using KnowledgeBaseAPI.Infrastructure.Data;
+using KnowledgeBaseAPI.Infrastructure.Embeddings;
+using KnowledgeBaseAPI.Infrastructure.Rag;
+using KnowledgeBaseAPI.Infrastructure.Retrieval;
 using KnowledgeBaseAPI.Infrastructure.Services;
+using KnowledgeBaseAPI.Infrastructure.Settings;
+using KnowledgeBaseAPI.Infrastructure.TextExtraction;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
-using KnowledgeBaseAPI.Infrastructure.TextExtraction;
-using KnowledgeBaseAPI.Infrastructure.Chunking;
-using KnowledgeBaseAPI.Infrastructure.Embeddings;
-using KnowledgeBaseAPI.Infrastructure.Retrieval;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -133,6 +134,8 @@ builder.Services.AddHttpClient<IEmbeddingService, GeminiEmbeddingService>((servi
 builder.Services.AddScoped<IChunkEmbeddingService, ChunkEmbeddingService>();
 
 builder.Services.AddScoped<IRetrievalService, RetrievalService>();
+
+builder.Services.AddScoped<IRagService, RagService>();
 
 
 builder.Services.Configure<DocumentQaSettings>(
